@@ -3,8 +3,8 @@ layout: legal
 title: ShellLite - Privacy Policy
 description: Official privacy policy for ShellLite, the cross-platform SSH client and terminal emulator.
 permalink: /privacy/shelllite/
-back_url: https://shell.strandberg.dev
-back_label: Back to ShellLite
+back_url: https://github.com/bugmana/ShellLite
+back_label: ShellLite on GitHub
 ---
 
 # ShellLite Privacy Policy
@@ -40,7 +40,7 @@ To allow persistent connections, ShellLite stores server connection profiles and
 ## 3. Direct Peer-to-Peer SSH Connections
 When you initiate an SSH session in ShellLite:
 - Traffic flows **directly** between your client device and your remote server's SSH port (typically TCP port 22).
-- For web browser builds (`shell.strandberg.dev`), traffic flows over an encrypted WebSocket connection directly to your designated WebSocket SSH bridge (`websockify`).
+- For self-hosted web browser builds, traffic flows over an encrypted WebSocket connection directly to your designated WebSocket SSH bridge (`websockify`).
 - At no point is SSH traffic routed through, intercepted by, or proxied across any developer-owned servers or third-party relays.
 
 ---

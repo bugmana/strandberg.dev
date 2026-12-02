@@ -10,7 +10,7 @@
     <link href="/assets/css/resume.css" rel="stylesheet">
   </head>
   <body>
-    <a href="/" class="back-link no-print">&larr; Back to World</a>
+    <a href="{{ page.back_url | default: '/' }}" class="back-link no-print">&larr; {{ page.back_label | default: 'Back to World' }}</a>
     <main class="resume">
       {{ content }}
     </main>

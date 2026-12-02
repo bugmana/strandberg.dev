@@ -177,6 +177,47 @@ body {
   font-weight: bold;
 }
 
+/* ── Project metadata & spotlight CTA ── */
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: -2px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.project-links a {
+  color: var(--link);
+  font-size: 0.8rem;
+}
+.badge-private {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.3px;
+}
+.project-cta {
+  margin-top: 28px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+}
+.project-cta p {
+  margin-bottom: 6px;
+}
+.project-cta p:last-child {
+  margin-bottom: 0;
+}
+
 /* ── Footer ── */
 .resume-footer {
   max-width: 700px;
@@ -249,9 +290,18 @@ body {
   .resume h2,
   .resume p,
   .resume ul,
-  .resume code {
+  .resume code,
+  .project-links,
+  .project-cta {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .project-cta,
+  .badge-private {
+    background: #fff;
+    border-color: #ccc;
+    color: #333;
   }
 }
 

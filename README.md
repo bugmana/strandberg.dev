@@ -7,6 +7,7 @@ Personal website at [strandberg.dev](https://strandberg.dev), built with Jekyll,
 - `index.html`: landing page.
 - `world/`: interactive world.
 - `resume/`: resume pages.
+- `projects/`: static project case-study pages.
 - `privacy/`: privacy pages, including `privacy/shelllite/index.md`.
 - `_layouts/`: shared Jekyll layouts.
 - `assets/css/`, `assets/js/`, and `assets/`: styles, scripts, and media.
@@ -37,6 +38,6 @@ gh run watch <run-id> --repo bugmana/strandberg.dev
 
 ## ShellLite
 
-[ShellLite](https://github.com/bugmana/ShellLite) is a separate Flutter project, checked out alongside this repository at `../ShellLite`. Its web app runs at [shell.strandberg.dev](https://shell.strandberg.dev).
+[ShellLite](https://github.com/bugmana/ShellLite) is a separate Flutter project hosted on GitHub (with Android/iOS builds published via [GitHub Releases](https://github.com/bugmana/ShellLite/releases) and self-hosted web builds documented in its repository).
 
-This repository publishes the [ShellLite privacy policy](https://strandberg.dev/privacy/shelllite/); it does not build or host the Flutter app. Changes pushed here do not deploy `shell.strandberg.dev`. ShellLite's GitHub Actions workflow releases Android/iOS artifacts and uploads to Google Play internal testing; its web app is rebuilt separately on the web host. See the [ShellLite README](https://github.com/bugmana/ShellLite#releases-and-web-deployment) for release, deployment, and browser-check commands.
+This repository publishes the [ShellLite privacy policy](https://strandberg.dev/privacy/shelllite/); it does not build or host the Flutter app. ShellLite's GitHub Actions workflow releases Android/iOS artifacts and uploads to Google Play internal testing. See the [ShellLite README](https://github.com/bugmana/ShellLite#releases-and-web-deployment) for release, build, and browser-check commands.

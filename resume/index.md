@@ -49,13 +49,38 @@ Built RESTful event-driven microservices handling food & beverage menus and thou
 ## Projects
 
 `2026`
-**[ShellLite](https://shell.strandberg.dev){:target="\_blank"}** - Cross-platform SSH client and terminal emulator built with Flutter & Dart for iOS, Android, Linux, and Web using Antigravity. Features a pure Dart SSHv2 engine, hardware-backed encryption with biometric auth, real-time server telemetry, custom mobile joystick navigation, and a WebSocket SSH proxy for browser sessions.
+**[Book](/projects/book/)** - Multi-tenant hospitality operations and channel-sync hub built with FastAPI, Jinja2, and SQLite (WAL). Implements strict subdomain tenant isolation, atomic booking locks (`BEGIN IMMEDIATE`), real-time Server-Sent Events (SSE), Fernet-encrypted Channex/Booking.com and per-room iCal synchronization, a 5-step on-site hotel onboarding wizard, and 580+ automated unit and Playwright E2E tests.
+
+<div class="project-links">
+  <a href="/projects/book/">Case Study</a>
+  <span class="badge-private">Private repo</span>
+  <a href="mailto:aron@strandberg.dev?subject=Book%20project%20walkthrough" class="no-print">Request walkthrough</a>
+</div>
 
 `2026`
-**[Crypto](https://crypto.strandberg.dev){:target="\_blank"}** - Autonomous quantitative spot-trading and backtesting engine in Python for Bybit. Implements orthogonal dual-sleeve execution (Volume Climax Reversion and Kaufman FRAMA Momentum), house S10 risk laws with mandatory BTC regime gating, continuous crash-resilient shadow paper daemons, and a real-time terminal dashboard.
+**[ShellLite](https://github.com/bugmana/ShellLite){:target="\_blank" rel="noopener noreferrer"}** - Cross-platform SSH client and terminal emulator for iOS, Android, and Web built with Flutter & Dart. Features a pure Dart SSHv2 client (`dartssh2`), ANSI/VT100 terminal emulation (`xterm.dart`), hardware-backed local encryption (Apple Keychain & Android KeyStore), chunked file transfers, `tmux` session persistence, WebSocket-to-SSH bridge support, and zero telemetry.
+
+<div class="project-links">
+  <a href="https://github.com/bugmana/ShellLite" target="_blank" rel="noopener noreferrer">GitHub</a>
+  <a href="https://github.com/bugmana/ShellLite/releases" target="_blank" rel="noopener noreferrer">Releases (iOS &amp; Android)</a>
+  <a href="/privacy/shelllite/">Privacy Policy</a>
+</div>
 
 `2026`
-**[Project X](https://github.com/bugmana/project-x){:target="\_blank"}** - Serverless event-driven automation platform on GCP built with Python and Gemini AI. Fully provisioned with Terraform Infrastructure-as-Code (IaC), featuring Cloud Functions, Firestore, Secret Manager, and automated CI/CD with Workload Identity Federation.
+**[Crypto](/projects/crypto/)** - Minimal daily spot paper-trading engine in zero-dependency Python (standard library only) driven by Bybit public market data. Evaluates independent BTC 50-day trend-following and 60-day breakout / 20-day exit sleeves behind a BTC regime gate with 0.20% per-side friction accounting and static HTML reporting (evolved from an archived multi-sleeve quantitative backtesting engine).
+
+<div class="project-links">
+  <a href="/projects/crypto/">Case Study</a>
+  <span class="badge-private">Private repo</span>
+  <a href="mailto:aron@strandberg.dev?subject=Crypto%20project%20walkthrough" class="no-print">Request walkthrough</a>
+</div>
+
+`2026`
+**[Project X](https://github.com/bugmana/project-x){:target="\_blank" rel="noopener noreferrer"}** - Serverless event-driven automation platform on GCP built with Python and Gemini AI. Fully provisioned with Terraform Infrastructure-as-Code (IaC), featuring Cloud Functions, Firestore, Secret Manager, and automated CI/CD with Workload Identity Federation.
+
+<div class="project-links">
+  <a href="https://github.com/bugmana/project-x" target="_blank" rel="noopener noreferrer">GitHub</a>
+</div>
 
 ## Education
 
