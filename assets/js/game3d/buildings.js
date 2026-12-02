@@ -1,12 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getHeightAt } from './world.js';
 import { loadGLTF } from './model-loader.js';
 import { addBoxCollider, addCircleCollider } from './physics.js';
 
-// ── Headquarters and surrounding campus buildings ───────────────────────────────
-// Uses KayKit Medieval models (CC0) with procedural fallback.
-
-// Model URLs
 const MODELS = {
   church: '/assets/models/church.glb',
   tavern: '/assets/models/tavern.glb',
@@ -24,18 +21,12 @@ const MODELS = {
   barrel: '/assets/models/barrel.glb',
 };
 
-// Loaded model cache (populated by loadBuildingModels)
 const loaded = {};
 
 export async function loadBuildingModels() {
-  const entries = Object.entries(MODELS);
   await Promise.all(
-    entries.map(async ([key, url]) => {
-      try {
-        loaded[key] = await loadGLTF(url);
-      } catch (e) {
-        console.warn(`Building model ${key} failed:`, e);
-      }
+    Object.entries(MODELS).map(async ([key, url]) => {
+      loaded[key] = await loadGLTF(url);
     })
   );
 }
@@ -46,20 +37,16 @@ function placeModel(key, scene, x, z, scale = 1, rotY = 0, colliderInset = null,
     return null;
   }
   const model = gltf.scene.clone(true);
-
   model.scale.setScalar(scale);
   model.rotation.y = rotY;
-
-  // Calculate bounding box in default position to find the correct bottom offset and center
   model.position.set(0, 0, 0);
   model.updateMatrixWorld(true);
-  const bbox = new THREE.Box3().setFromObject(model);
 
+  const bbox = new THREE.Box3().setFromObject(model);
   const gy = getHeightAt(x, z);
 
   let posX = x;
   let posZ = z;
-
   if (centerXZ) {
     const center = new THREE.Vector3();
     bbox.getCenter(center);
@@ -67,9 +54,7 @@ function placeModel(key, scene, x, z, scale = 1, rotY = 0, colliderInset = null,
     posZ = z - center.z;
   }
 
-  // Align the actual bottom of the mesh to the terrain
   model.position.set(posX, gy - bbox.min.y, posZ);
-
   model.traverse(c => {
     if (c.isMesh) {
       c.castShadow = true;
@@ -78,11 +63,9 @@ function placeModel(key, scene, x, z, scale = 1, rotY = 0, colliderInset = null,
   });
   scene.add(model);
 
-  // Dynamically register box collider if requested
   if (colliderInset !== null) {
     model.updateMatrixWorld(true);
     const worldBox = new THREE.Box3().setFromObject(model);
-
     let xMin = worldBox.min.x;
     let xMax = worldBox.max.x;
     let zMin = worldBox.min.z;
@@ -96,162 +79,186 @@ function placeModel(key, scene, x, z, scale = 1, rotY = 0, colliderInset = null,
       zMin += d * colliderInset;
       zMax -= d * colliderInset;
     }
-
     addBoxCollider(xMin, xMax, zMin, zMax);
   }
 
   return model;
 }
 
-// ── Goldshire Abbey (Hybrid small layout) ───────────────────────────────
+function placeInstancedModel(key, scene, instances) {
+  const gltf = loaded[key];
+  if (!gltf || instances.length === 0) {
+    return;
+  }
+  const template = gltf.scene;
+  template.position.set(0, 0, 0);
+  template.rotation.set(0, 0, 0);
+  template.scale.set(1, 1, 1);
+  template.updateMatrixWorld(true);
+
+  const bbox = new THREE.Box3().setFromObject(template);
+  const center = new THREE.Vector3();
+  bbox.getCenter(center);
+
+  const meshes = [];
+  template.traverse(c => {
+    if (c.isMesh) {
+      meshes.push(c);
+    }
+  });
+
+  const instancedMeshes = meshes.map(mesh => {
+    const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, instances.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    scene.add(inst);
+    return { mesh, inst };
+  });
+
+  const dummy = new THREE.Object3D();
+  instances.forEach((item, index) => {
+    const gy = getHeightAt(item.x, item.z);
+    dummy.position.set(
+      item.x - center.x * item.scale,
+      gy - bbox.min.y * item.scale,
+      item.z - center.z * item.scale
+    );
+    dummy.rotation.set(0, item.rotY, 0);
+    dummy.scale.setScalar(item.scale);
+    dummy.updateMatrix();
+
+    for (const { mesh, inst } of instancedMeshes) {
+      inst.setMatrixAt(index, dummy.matrix.clone().multiply(mesh.matrixWorld));
+    }
+  });
+
+  for (const { inst } of instancedMeshes) {
+    inst.instanceMatrix.needsUpdate = true;
+  }
+}
+
 export function buildAbbey(scene) {
-  const AX = 0,
-    AZ = -60;
+  const AX = 0;
+  const AZ = -60;
   placeModel('church', scene, AX, AZ, 14, 0, 0.08);
 
-  // Stone wall enclosing the Abbey backyard - register each piece automatically as a collider!
-  // Back wall (5 segments centered at z = -80, running along the X-axis)
   const segmentWidth = 6.92;
-  const backZ = AZ - 20; // -80
+  const backZ = AZ - 20;
   for (let i = 0; i < 5; i++) {
     const segmentX = AX + (i - 2) * segmentWidth;
-    if (i === 2) {
-      // Replace middle wall segment with a stone gate!
-      placeModel('fence_stone_gate', scene, segmentX, backZ, 6, Math.PI / 2, 0.0, true);
-    } else {
-      placeModel('fence_stone', scene, segmentX, backZ, 6, Math.PI / 2, 0.0, true);
-    }
+    placeModel(
+      i === 2 ? 'fence_stone_gate' : 'fence_stone',
+      scene,
+      segmentX,
+      backZ,
+      6,
+      Math.PI / 2,
+      0.0,
+      true
+    );
   }
 
-  // Left side wall (2 segments running along the Z-axis at x = -17.3)
-  const leftX = AX - 2.5 * segmentWidth; // -17.3
+  const leftX = AX - 2.5 * segmentWidth;
+  const rightX = AX + 2.5 * segmentWidth;
   placeModel('fence_stone', scene, leftX, backZ + 0.5 * segmentWidth, 6, 0, 0.0, true);
   placeModel('fence_stone', scene, leftX, backZ + 1.5 * segmentWidth, 6, 0, 0.0, true);
-
-  // Right side wall (2 segments running along the Z-axis at x = 17.3)
-  const rightX = AX + 2.5 * segmentWidth; // 17.3
   placeModel('fence_stone', scene, rightX, backZ + 0.5 * segmentWidth, 6, 0, 0.0, true);
   placeModel('fence_stone', scene, rightX, backZ + 1.5 * segmentWidth, 6, 0, 0.0, true);
 }
 
-// ── The Inn & Blacksmith ────────────────────────────────────────────────────────
 export function buildInn(scene) {
-  // Tavern / Lion's Pride Inn (West of the road)
   placeModel('tavern', scene, -22, 5, 10, Math.PI / 2, 0.08);
 
-  // Barrels stacked outside the tavern
   placeModel('barrel', scene, -12, -2, 4, 0.2);
   placeModel('barrel', scene, -10, -1, 4, -0.4);
   placeModel('barrel', scene, -11, -4, 4, 1.1);
 
-  // Blacksmith (East of the road)
-  if (loaded['blacksmith']) {
+  if (loaded.blacksmith) {
     placeModel('blacksmith', scene, 22, 5, 8, -Math.PI / 2, 0.08);
   } else {
-    // fallback if no blacksmith
     placeModel('castle', scene, 22, 5, 6, -Math.PI / 2, 0.08);
   }
 }
 
-// ── Village Houses & Town Hall ──────────────────────────────────────────────────
 export function buildBarracks(scene) {
-  // Town Hall / Barracks (South-East corner)
-  if (loaded['barracks']) {
+  if (loaded.barracks) {
     placeModel('barracks', scene, 22, 40, 8, -Math.PI / 2, 0.08);
   } else {
     placeModel('castle', scene, 22, 40, 6, -Math.PI / 2, 0.08);
   }
 
-  // General Store (South-West corner)
   placeModel('home_a', scene, -22, 40, 8, Math.PI / 2, 0.08);
-
-  // Dock House near Crystal Lake
   placeModel('home_b', scene, 50, 45, 8, Math.PI / 2 - 0.5, 0.08);
 
-  // ── Southern Defense Fences (against Kobolds) ──
-  // Placed at z = 60, leaving a gap for the North-South road (x = -6 to 6)
+  // Instanced southern defense fences at z = 60
   const FENCE_Z = 60;
   const FENCE_SCALE = 5.5;
-  const FENCE_STEP = 5.3; // slightly overlapping for continuous look
+  const FENCE_STEP = 5.3;
+  const fenceInstances = [];
 
-  // West side fence wall
   for (let fx = -120; fx <= -7; fx += FENCE_STEP) {
-    const gy = getHeightAt(fx, FENCE_Z);
-    if (gy > 6.0) {
-      continue;
-    } // Skip if going up the hills!
-    placeModel('fence_wood', scene, fx, FENCE_Z, FENCE_SCALE, Math.PI / 2, null, true);
+    if (getHeightAt(fx, FENCE_Z) <= 6.0) {
+      fenceInstances.push({ x: fx, z: FENCE_Z, scale: FENCE_SCALE, rotY: Math.PI / 2 });
+    }
   }
-  // East side fence wall
   for (let fx = 7; fx <= 120; fx += FENCE_STEP) {
-    const gy = getHeightAt(fx, FENCE_Z);
-    if (gy > 6.0) {
-      continue;
-    } // Skip if going up the hills!
-    placeModel('fence_wood', scene, fx, FENCE_Z, FENCE_SCALE, Math.PI / 2, null, true);
+    if (getHeightAt(fx, FENCE_Z) <= 6.0) {
+      fenceInstances.push({ x: fx, z: FENCE_Z, scale: FENCE_SCALE, rotY: Math.PI / 2 });
+    }
   }
+  placeInstancedModel('fence_wood', scene, fenceInstances);
 
-  // Register colliders for defense fences
   addBoxCollider(-122.5, -5.5, FENCE_Z - 1.0, FENCE_Z + 1.0);
   addBoxCollider(5.5, 122.5, FENCE_Z - 1.0, FENCE_Z + 1.0);
 
-  // Checkpoint towers flanking the road gap at z = 60
   placeModel('tower_a', scene, -10.5, FENCE_Z, 10, 0, null, true);
   placeModel('tower_b', scene, 10.5, FENCE_Z, 10, 0, null, true);
 }
 
-// ── Town Well & Props ──────────────────────────────────────────────────────────
 export function buildVineyards(scene) {
-  // Goldshire central town well
   placeModel('well', scene, -6, 20, 5, 0);
-
-  // Register central well collider (shrunk bounds)
   addCircleCollider(-6, 20, 1.8);
-
-  // Extra props
   placeModel('barrel', scene, 18, 35, 4, 0);
 }
 
-// ── Crossroads (Stone roads through the town) ──────────────────────────────────
+function createRoadRibbon(width, length, segs, mapPoint) {
+  const geo = new THREE.PlaneGeometry(width, length, 4, segs);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i);
+    const v = pos.getZ(i);
+    const [wx, wz] = mapPoint(u, v);
+    pos.setXYZ(i, wx, getHeightAt(wx, wz) + 0.06, wz);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function buildRoad(scene) {
-  const roadMat = new THREE.MeshLambertMaterial({ color: 0x7a7060 });
-  const roadW = 8;
+  // North-South road: z from -55 to 95 (length 150, centered at z = 20)
+  const nsGeo = createRoadRibbon(8, 150, 48, (u, v) => {
+    const wz = 20 + v;
+    const wave = Math.sin((wz + 55) * 0.017) * 1.5;
+    return [u + wave, wz];
+  });
 
-  // 1. North-South Road (Abbey down to Southern Woods)
-  const nsSegments = 26;
-  for (let i = 0; i < nsSegments; i++) {
-    const x = Math.sin(i * 0.1) * 1.5; // very gentle wave
-    const z = -55 + i * 6;
-    const gy = getHeightAt(x, z);
-    if (gy > 1.0) {
-      continue;
-    } // Skip if going up the hills!
-    const targetGy = gy + 0.05;
+  // East-West road: x from -75 to 42 (stops short of Crystal Lake basin)
+  const ewGeo = createRoadRibbon(8, 117, 36, (u, v) => {
+    const wx = -16.5 + v;
+    const wave = Math.sin((wx + 75) * 0.017) * 1.5;
+    return [wx, 20 + wave - u];
+  });
 
-    const geo = new THREE.BoxGeometry(roadW, 0.2, 6.2);
-    const mesh = new THREE.Mesh(geo, roadMat);
-    mesh.position.set(x, targetGy, z);
-    mesh.rotation.y = Math.cos(i * 0.1) * 0.03;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  const merged = mergeGeometries([nsGeo, ewGeo], false);
+  nsGeo.dispose();
+  ewGeo.dispose();
 
-  // 2. East-West Road (Stormwind to Redridge)
-  const ewSegments = 30;
-  for (let i = 0; i < ewSegments; i++) {
-    const x = -90 + i * 6;
-    const z = 20 + Math.sin(i * 0.1) * 1.5; // very gentle wave
-    const gy = getHeightAt(x, z);
-    if (gy > 1.0) {
-      continue;
-    } // Skip if going up the hills!
-    const targetGy = gy + 0.05;
-
-    const geo = new THREE.BoxGeometry(6.2, 0.2, roadW);
-    const mesh = new THREE.Mesh(geo, roadMat);
-    mesh.position.set(x, targetGy, z);
-    mesh.rotation.y = Math.PI / 2 + Math.cos(i * 0.1) * 0.03;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  const roadMesh = new THREE.Mesh(
+    merged,
+    new THREE.MeshLambertMaterial({ color: 0x7a7060 })
+  );
+  roadMesh.receiveShadow = true;
+  scene.add(roadMesh);
 }

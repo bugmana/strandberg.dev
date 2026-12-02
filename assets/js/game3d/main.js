@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildTerrain, buildLighting, buildSky, buildFog } from './world.js';
+import { ZONE_DEFS, INTERACT_RANGE, TARGET_LEASH, isTouchDevice } from './config.js';
+import { buildTerrain, buildLighting, buildSky, buildFog, updateSunShadow } from './world.js';
 import {
   buildAbbey,
   buildInn,
@@ -10,23 +11,25 @@ import {
 } from './buildings.js';
 import { buildForest, buildRiver, loadEnvironmentModels } from './environment.js';
 import { createNPCs } from './npcs.js';
-import { Player3D, ThirdPersonCamera } from './player.js';
+import { Player3D } from './player.js';
+import { ThirdPersonCamera } from './camera.js';
 import { HUD3D } from './hud.js';
 import { input, initMobileControls } from './input.js';
 import { clearColliders } from './physics.js';
 
-// ── Renderer setup ────────────────────────────────────────────────────────────
 const container = document.getElementById('renderer-container');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-// PCFShadowMap (4 samples) vs PCFSoftShadowMap (9 samples) — ~50% shadow cost saving
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.3, 1000);
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -34,68 +37,42 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-// ── Scene ─────────────────────────────────────────────────────────────────────
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.3, 1000);
-
-// ── HUD ───────────────────────────────────────────────────────────────────────
 const hud = new HUD3D();
-
 let sunLight = null;
-
-// ── Async world build with loading progress ───────────────────────────────────
-async function buildWorld() {
-  clearColliders();
-  hud.setLoadingProgress(5);
-
-  buildFog(scene);
-  buildSky(scene);
-  hud.setLoadingProgress(10);
-
-  const lighting = buildLighting(scene);
-  sunLight = lighting.sun;
-  hud.setLoadingProgress(15);
-
-  buildTerrain(scene);
-  hud.setLoadingProgress(25);
-
-  // Load 3D models (buildings + environment) in parallel
-  await Promise.all([loadBuildingModels(), loadEnvironmentModels()]);
-  hud.setLoadingProgress(45);
-
-  await tick();
-  buildRoad(scene);
-  buildAbbey(scene);
-  hud.setLoadingProgress(55);
-
-  await tick();
-  buildInn(scene);
-  buildBarracks(scene);
-  buildVineyards(scene);
-  hud.setLoadingProgress(65);
-
-  await tick();
-  buildRiver(scene);
-  hud.setLoadingProgress(75);
-
-  await tick();
-  buildForest(scene);
-  hud.setLoadingProgress(85);
-
-  await tick();
-}
 
 function tick() {
   return new Promise(r => setTimeout(r, 0));
 }
 
-// ── Zone detection ─────────────────────────────────────────────────────────────
-const ZONE_DEFS = [
-  { name: 'Northshire Valley', xMin: -120, xMax: 120, zMin: -120, zMax: -30 },
-  { name: 'Goldshire Crossroads', xMin: -35, xMax: 35, zMin: -30, zMax: 60 },
-  { name: 'Crystal Lake', xMin: 35, xMax: 120, zMin: -30, zMax: 60 },
-  { name: 'Fargodeep Mine', xMin: -120, xMax: 120, zMin: 60, zMax: 120 },
-];
+async function buildWorld() {
+  clearColliders();
+  hud.setLoadingProgress(5, 'Initializing...');
+
+  buildFog(scene);
+  buildSky(scene);
+  const lighting = buildLighting(scene);
+  sunLight = lighting.sun;
+  hud.setLoadingProgress(15, 'Building terrain...');
+
+  buildTerrain(scene);
+  hud.setLoadingProgress(25, 'Loading world assets...');
+
+  await Promise.all([loadBuildingModels(), loadEnvironmentModels()]);
+  hud.setLoadingProgress(55, 'Placing landmarks...');
+
+  await tick();
+  buildRoad(scene);
+  buildAbbey(scene);
+  buildInn(scene);
+  buildBarracks(scene);
+  buildVineyards(scene);
+  hud.setLoadingProgress(75, 'Populating forest...');
+
+  await tick();
+  buildRiver(scene);
+  buildForest(scene);
+  hud.setLoadingProgress(85, 'Loading character...');
+}
 
 function getZone(px, pz) {
   for (const z of ZONE_DEFS) {
@@ -106,230 +83,179 @@ function getZone(px, pz) {
   return 'Elwynn Forest';
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
 (async () => {
   await buildWorld();
 
-  // Player & camera
   const player = new Player3D(scene);
-  const camCtrl = new ThirdPersonCamera(camera, player);
   const npcs = createNPCs(scene);
 
-  // Initialize mobile controls if on touch device
   initMobileControls();
-  const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-
-  // Link player reference to HUD for speech bubbles
+  const isMobile = isTouchDevice();
   hud.player = player;
-
-  // Load saved level & experience progress
   player.loadProgress(hud);
 
-  // Async-load glTF models (graceful fallback to box mesh if files absent) before hiding the loading screen
-  const totalModels = 1 + npcs.length;
-  let loadedCount = 0;
-  const onModelLoaded = () => {
-    loadedCount++;
-    const progress = 85 + Math.round((loadedCount / totalModels) * 13);
-    hud.setLoadingProgress(progress);
-  };
+  await player.initModel();
+  hud.setLoadingProgress(98, 'Entering Elwynn Forest...');
 
-  await Promise.all([
-    player.initModel().then(onModelLoaded),
-    ...npcs.map(npc => npc.initModel().then(onModelLoaded)),
-  ]);
+  // Stream NPC models in the background after entering
+  npcs.forEach(npc => npc.initModel());
 
-  // Initial HUD state
-  hud.updatePlayer(100, 100, 100, 100);
-  const initialZone = getZone(player.position.x, player.position.z);
-  hud.showZone(initialZone, 'Elwynn Forest');
-  player.discoverZone(initialZone, hud);
-  hud.addChat('Welcome, traveler. Your journey begins.', 'sys');
-  hud.addChat('WASD · Move  |  Right-click drag · Look  |  E · Talk  |  Scroll · Zoom', 'sys');
-  hud.addChat('1-4 · Action bar  |  Shift · Run', 'sys');
-
-  // Perform initial updates to camera and player to prevent position pop-ins
-  player.update(input, 0, hud);
-  camCtrl.update(input, 0);
-
-  // Render a single frame so WebGL compiles shaders/materials and displays the completed world
-  renderer.render(scene, camera);
-
-  hud.setLoadingProgress(100);
-  await tick();
-  hud.hideLoading();
-
-  let currentZone = initialZone;
   let targetNPC = null;
   let interactCooldown = 0;
-  let _frameTick = 0; // used to throttle infrequent checks
 
-  // Mouse click targeting using Raycaster
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
 
-  const handleTargeting = (clientX, clientY) => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-      return;
-    }
-
+  const pickNPC = (clientX, clientY) => {
     mouse.x = (clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(clientY / window.innerHeight) * 2 + 1;
-
     raycaster.setFromCamera(mouse, camera);
-
-    const npcObjects = npcs.map(n => n.group);
-    const intersects = raycaster.intersectObjects(npcObjects, true);
-
-    if (intersects.length > 0) {
-      const hitObj = intersects[0].object;
-      let curr = hitObj;
-      while (curr) {
-        const found = npcs.find(n => n.group === curr);
-        if (found) {
-          targetNPC = found;
-          hud.setTarget(found);
-          return;
-        }
-        curr = curr.parent;
-      }
+    const hits = raycaster.intersectObjects(
+      npcs.map(n => n.group),
+      true
+    );
+    if (hits.length === 0) {
+      return null;
     }
-
-    // Clear target if clicked/tapped on empty space
-    targetNPC = null;
-    hud.setTarget(null);
+    let curr = hits[0].object;
+    while (curr) {
+      const found = npcs.find(n => n.group === curr);
+      if (found) {
+        return found;
+      }
+      curr = curr.parent;
+    }
+    return null;
   };
 
-  window.addEventListener('mousedown', e => {
-    if (e.button !== 0) {
+  const interactWithNPC = npc => {
+    if (!npc || npc.isDead || interactCooldown > 0) {
       return;
-    } // Only left click
-    handleTargeting(e.clientX, e.clientY);
+    }
+    interactCooldown = 0.4;
+    if (targetNPC !== npc) {
+      targetNPC = npc;
+      hud.setTarget(npc);
+    }
+
+    const line = npc.getNextDialogue();
+    if (npc.hostile) {
+      player.playAttackAnimation();
+      const dmg = 5 + Math.floor(Math.random() * 5);
+      hud.addChat(`You hit ${npc.name} for ${dmg} damage!`, 'sys');
+      npc.takeDamage(dmg, player, hud);
+      hud.addChat(`${npc.name}: "${line}"`);
+      hud.spawnSpeechBubble(npc.id, npc.group, line);
+    } else {
+      player.talkToNpc(npc.id, npc.name, hud);
+      hud.showDialogue(npc.name, line);
+      hud.addChat(`${npc.name}: "${line}"`);
+      hud.spawnSpeechBubble(npc.id, npc.group, line);
+    }
+  };
+
+  const camCtrl = new ThirdPersonCamera(camera, player, renderer.domElement, {
+    onLeftClick: (x, y) => {
+      const found = pickNPC(x, y);
+      targetNPC = found;
+      hud.setTarget(found);
+    },
+    onRightClick: (x, y) => {
+      const found = pickNPC(x, y);
+      if (!found) {
+        return;
+      }
+      targetNPC = found;
+      hud.setTarget(found);
+      if (found.distanceTo(player.position) <= INTERACT_RANGE) {
+        interactWithNPC(found);
+      } else {
+        hud.addChat(`${found.name} is too far away.`, 'err');
+      }
+    },
   });
 
-  // Touch-based targeting for mobile
-  let touchStartX = 0;
-  let touchStartY = 0;
-  let touchStartTime = 0;
+  hud.updatePlayer(player.hp, player.maxHp, player.mp, player.maxMp);
+  let currentZone = getZone(player.position.x, player.position.z);
+  hud.showZone(currentZone, 'Elwynn Forest');
+  player.discoverZone(currentZone, hud);
+  hud.addChat('Welcome to Elwynn Forest.', 'sys');
 
-  window.addEventListener(
-    'touchstart',
-    e => {
-      if (e.touches.length === 1) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-        touchStartTime = performance.now();
-      }
-    },
-    { passive: true }
-  );
+  player.update(input, 0, hud);
+  camCtrl.update(input, 0);
+  updateSunShadow(sunLight, player.position);
+  renderer.render(scene, camera);
 
-  window.addEventListener(
-    'touchend',
-    e => {
-      if (e.changedTouches.length === 1) {
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const duration = performance.now() - touchStartTime;
+  hud.setLoadingProgress(100, 'Ready');
+  await tick();
+  hud.hideLoading();
 
-        // Tap if touch moved very little and touch duration was short (< 300ms)
-        if (dist < 10 && duration < 300) {
-          const target = e.target;
-          // Ignore targeting if tapping on joystick, action buttons, dialogues, etc.
-          if (
-            target.closest('#mobile-controls') ||
-            target.closest('#hud') ||
-            target.closest('#dialogue-box')
-          ) {
-            return;
-          }
-          handleTargeting(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-        }
-      }
-    },
-    { passive: true }
-  );
-
-  // Tab (cycle target) and Escape (clear target) key handlers
   let tabIndex = 0;
   window.addEventListener('keydown', e => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    if (hud.isChatInputActive) {
       return;
     }
-
     if (e.key === 'Tab') {
       e.preventDefault();
-      const aliveNpcs = npcs.filter(n => !n.isDead);
-      if (aliveNpcs.length === 0) {
+      const alive = npcs.filter(n => !n.isDead);
+      if (alive.length === 0) {
         return;
       }
-
-      // Sort by distance to player
-      aliveNpcs.sort((a, b) => a.distanceTo(player.position) - b.distanceTo(player.position));
-
-      tabIndex = (tabIndex + 1) % aliveNpcs.length;
-      targetNPC = aliveNpcs[tabIndex];
+      alive.sort((a, b) => a.distanceTo(player.position) - b.distanceTo(player.position));
+      tabIndex = (tabIndex + 1) % alive.length;
+      targetNPC = alive[tabIndex];
       hud.setTarget(targetNPC);
-    }
-
-    if (e.key === 'Escape') {
+    } else if (e.key === 'Escape') {
       if (hud.isDialogueOpen) {
         hud.closeDialogue();
-        return;
+      } else {
+        targetNPC = null;
+        hud.setTarget(null);
       }
-      targetNPC = null;
-      hud.setTarget(null);
     }
   });
 
   const clock = new THREE.Clock();
+  let frameTick = 0;
 
-  // ── Game loop ───────────────────────────────────────────────────────────────
   function animate() {
     requestAnimationFrame(animate);
 
     if (document.hidden) {
-      clock.getDelta(); // Drain delta accumulation while tab is in background
+      clock.getDelta();
       return;
     }
 
     const delta = Math.min(clock.getDelta(), 0.1);
 
-    input.cameraYaw = camCtrl.getYaw();
-    input.isDragging = camCtrl._isDragging || isMobile;
+    input.cameraYaw = camCtrl.yaw;
+    input.isSteering = camCtrl.isSteering || isMobile;
+    input.isMobile = isMobile;
 
     player.update(input, delta, hud);
     camCtrl.update(input, delta);
-
-    // Update shadow frustum to center on the player
-    if (sunLight) {
-      sunLight.position.set(player.position.x + 120, 180, player.position.z - 80);
-      sunLight.target = player.group;
-    }
+    updateSunShadow(sunLight, player.position);
 
     for (const npc of npcs) {
       npc.update(delta, player, hud);
     }
 
-    // Zone check — throttled to every 10 frames (zones are large, no need to check every tick)
-    if (++_frameTick % 10 === 0) {
-      const px = player.position.x,
-        pz = player.position.z;
-      const zone = getZone(px, pz);
+    if (++frameTick % 10 === 0) {
+      const zone = getZone(player.position.x, player.position.z);
       if (zone !== currentZone) {
         currentZone = zone;
         hud.showZone(zone, 'Elwynn Forest');
-        hud.addChat(`You have entered: ${zone}`, 'sys');
+        hud.addChat(`Entered ${zone}.`, 'sys');
         player.discoverZone(zone, hud);
       }
     }
 
-    // Nearest NPC interaction
-    const INTERACT_RANGE = 6;
     let nearest = null;
     let nearestDist = Infinity;
     for (const npc of npcs) {
+      if (npc.isDead) {
+        continue;
+      }
       const d = npc.distanceTo(player.position);
       if (d < nearestDist) {
         nearestDist = d;
@@ -337,59 +263,27 @@ function getZone(px, pz) {
       }
     }
 
-    // Target leash check: clear target if it dies or is too far away (> 35 units)
-    if (targetNPC) {
-      const dist = targetNPC.distanceTo(player.position);
-      if (dist > 35 || targetNPC.isDead) {
-        targetNPC = null;
-        hud.setTarget(null);
-      }
+    if (targetNPC && (targetNPC.isDead || targetNPC.distanceTo(player.position) > TARGET_LEASH)) {
+      targetNPC = null;
+      hud.setTarget(null);
     }
 
-    const canInteract =
-      nearestDist < INTERACT_RANGE && !hud.isDialogueOpen && nearest && !nearest.isDead;
-    hud.showInteractPrompt(canInteract, nearest && nearest.hostile);
+    const canInteract = Boolean(nearest && nearestDist < INTERACT_RANGE && !hud.isDialogueOpen);
+    hud.showInteractPrompt(canInteract, Boolean(nearest?.hostile));
 
     if (interactCooldown > 0) {
       interactCooldown -= delta;
     }
-    if (input.interact && canInteract && interactCooldown <= 0) {
+
+    if (input.interact) {
       input.interact = false;
-      interactCooldown = 0.4;
-
-      // Auto-target on interact
-      if (targetNPC !== nearest) {
-        targetNPC = nearest;
-        hud.setTarget(nearest);
-      }
-
-      const line = nearest.getNextDialogue();
-
-      if (nearest.hostile) {
-        // Melee attack trigger on E
-        player._playOnce('1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop');
-        const dmg = 5 + Math.floor(Math.random() * 5);
-        hud.addChat(`You hit ${nearest.name} for ${dmg} damage!`, 'sys');
-        nearest.takeDamage(dmg, player, hud);
-
-        // Still trigger dialogue shout
-        hud.addChat(`${nearest.name}: "${line}"`);
-        hud.spawnSpeechBubble(nearest.def.id, nearest.group, line);
-      } else {
-        // Friendly merchant dialogue UI
-        player.talkToNpc(nearest.def.id, nearest.name, hud);
-        hud.showDialogue(nearest.name, line);
-        hud.addChat(`${nearest.name}: "${line}"`);
-        hud.spawnSpeechBubble(nearest.def.id, nearest.group, line);
+      if (hud.isDialogueOpen) {
+        hud.closeDialogue();
+      } else if (canInteract) {
+        interactWithNPC(nearest);
       }
     }
 
-    if (input.interact && hud.isDialogueOpen) {
-      hud.closeDialogue();
-      input.interact = false;
-    }
-
-    // Action bar
     if (input.actionSlot > 0) {
       const action = hud.triggerAction(input.actionSlot - 1);
       if (action) {
@@ -397,9 +291,9 @@ function getZone(px, pz) {
       }
       input.actionSlot = 0;
     }
-    hud.updateCooldowns(delta);
 
-    hud.drawMinimap(player.position, npcs);
+    hud.updateCooldowns(delta);
+    hud.drawMinimap(player.position, player.group.rotation.y, npcs);
     hud.updateSpeechBubbles(camera);
 
     renderer.render(scene, camera);

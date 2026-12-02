@@ -33,13 +33,12 @@ body {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: #000 url('') center/cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   background: radial-gradient(ellipse at 50% 40%, #1a2a18 0%, #060d04 100%);
-  transition: opacity 1s ease;
+  transition: opacity 0.9s ease;
 }
 #loading-screen.fade-out {
   opacity: 0;
@@ -159,18 +158,24 @@ body {
 .unit-portrait {
   width: 46px;
   height: 46px;
-  border-radius: 50%; /* Rounded circular portraits like WoW */
-  border: 2px solid #c8a030; /* Golden border */
+  border-radius: 50%;
+  border: 2px solid #c8a030;
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.8),
     inset 0 0 8px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  color: #f4e2b0;
   flex-shrink: 0;
   overflow: hidden;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.unit-portrait svg,
+.slot-icon svg,
+.mobile-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 /* Class Background Gradients */
@@ -246,6 +251,8 @@ body {
 /* Elite Frame (Max Level) Visuals */
 .elite-frame {
   border: 1.5px solid #d4af37 !important;
+  outline: 1px solid rgba(255, 215, 0, 0.45);
+  outline-offset: 2px;
   box-shadow:
     0 0 15px rgba(212, 175, 55, 0.45),
     0 2px 12px rgba(0, 0, 0, 0.8),
@@ -257,17 +264,6 @@ body {
     0 0 10px rgba(255, 215, 0, 0.7),
     inset 0 0 8px rgba(0, 0, 0, 0.8) !important;
 }
-.elite-frame::after {
-  content: '🐉';
-  position: absolute;
-  top: -11px;
-  left: -12px;
-  font-size: 23px;
-  transform: scaleX(-1) rotate(-15deg);
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8)) sepia(0.85) saturate(3) hue-rotate(-10deg);
-  z-index: 10;
-  pointer-events: none;
-}
 .elite-frame .unit-level {
   color: #ffd700 !important;
   font-weight: bold;
@@ -278,6 +274,9 @@ body {
   position: absolute;
   top: 14px;
   right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   pointer-events: all;
 }
 #minimap-canvas {
@@ -294,6 +293,25 @@ body {
   font-size: 9px;
   letter-spacing: 2px;
   margin-top: 4px;
+}
+#resume-btn {
+  margin-top: 6px;
+  padding: 4px 12px;
+  background: rgba(12, 9, 2, 0.88);
+  border: 1px solid #6a5020;
+  border-radius: 3px;
+  color: #e8c860;
+  text-decoration: none;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+#resume-btn:hover {
+  border-color: #ffd870;
+  color: #fff0a8;
 }
 
 /* ── Chat box ────────────────────────────────────────────────────── */
@@ -408,7 +426,10 @@ body {
   opacity: 0.35;
 }
 .slot-icon {
-  font-size: 1.3rem;
+  color: #f0d890;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
   z-index: 2;
 }
@@ -658,7 +679,7 @@ body {
 }
 
 #death-banner-title {
-  font-family: 'Cinzel', 'Georgia', serif;
+  font-family: 'Georgia', 'Times New Roman', serif;
   font-size: 4.8rem;
   color: #ff1a1a;
   text-transform: uppercase;

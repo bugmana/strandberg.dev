@@ -1,34 +1,51 @@
+import { ICONS, isTouchDevice } from './config.js';
+
 export const input = {
   forward: false,
   back: false,
-  left: false,
-  right: false,
+  turnLeft: false,
+  turnRight: false,
+  strafeLeft: false,
+  strafeRight: false,
   running: false,
   interact: false,
   jump: false,
-  cameraYaw: 0, // set externally from camera
-  actionSlot: 0, // 1-9 when pressed, 0 = none
+  cameraYaw: 0,
+  isSteering: false,
+  actionSlot: 0,
 };
 
 let interactConsumed = false;
 
+export function clearMovementInput() {
+  input.forward = false;
+  input.back = false;
+  input.turnLeft = false;
+  input.turnRight = false;
+  input.strafeLeft = false;
+  input.strafeRight = false;
+  input.running = false;
+  input.jump = false;
+}
+
+window.addEventListener('blur', () => {
+  clearMovementInput();
+  input.interact = false;
+  interactConsumed = false;
+});
+
 window.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
-    input.forward = false;
-    input.back = false;
-    input.left = false;
-    input.right = false;
-    input.running = false;
-    input.jump = false;
+    clearMovementInput();
     return;
   }
 
-  // Ignore controls if user is typing in the chat input field
   if (document.activeElement && document.activeElement.tagName === 'INPUT') {
     return;
   }
 
-  switch (e.key.toLowerCase()) {
+  const key = e.key.toLowerCase();
+  switch (key) {
     case 'w':
     case 'arrowup':
       input.forward = true;
@@ -39,11 +56,23 @@ window.addEventListener('keydown', e => {
       break;
     case 'a':
     case 'arrowleft':
-      input.left = true;
+      input.turnLeft = true;
       break;
     case 'd':
     case 'arrowright':
-      input.right = true;
+      input.turnRight = true;
+      break;
+    case 'q':
+      input.strafeLeft = true;
+      break;
+    case 'e':
+      input.strafeRight = true;
+      break;
+    case 'f':
+      if (!interactConsumed) {
+        input.interact = true;
+        interactConsumed = true;
+      }
       break;
     case 'shift':
       input.running = true;
@@ -51,30 +80,19 @@ window.addEventListener('keydown', e => {
     case ' ':
       input.jump = true;
       break;
-    case 'e':
-      if (!interactConsumed) {
-        input.interact = true;
-        interactConsumed = true;
-      }
-      break;
     case '1':
     case '2':
     case '3':
-    case '4':
-    case '5':
-    case '6':
-    case '7':
-    case '8':
-    case '9':
-      input.actionSlot = parseInt(e.key, 10);
+      input.actionSlot = parseInt(key, 10);
       break;
   }
-  // Block scroll keys
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) {
+
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
     e.preventDefault();
   }
 });
 
+// Never guard keyup on activeElement so key releases always clear held movement
 window.addEventListener('keyup', e => {
   switch (e.key.toLowerCase()) {
     case 'w':
@@ -87,11 +105,21 @@ window.addEventListener('keyup', e => {
       break;
     case 'a':
     case 'arrowleft':
-      input.left = false;
+      input.turnLeft = false;
       break;
     case 'd':
     case 'arrowright':
-      input.right = false;
+      input.turnRight = false;
+      break;
+    case 'q':
+      input.strafeLeft = false;
+      break;
+    case 'e':
+      input.strafeRight = false;
+      break;
+    case 'f':
+      input.interact = false;
+      interactConsumed = false;
       break;
     case 'shift':
       input.running = false;
@@ -99,112 +127,111 @@ window.addEventListener('keyup', e => {
     case ' ':
       input.jump = false;
       break;
-    case 'e':
-      input.interact = false;
-      interactConsumed = false;
-      break;
   }
 });
 
 export function initMobileControls() {
-  const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  if (!isMobile) {
+  if (!isTouchDevice()) {
     return;
   }
 
-  const mobileControls = document.getElementById('mobile-controls');
-  if (mobileControls) {
-    mobileControls.classList.remove('hidden');
-  }
-
-  const joystickContainer = document.getElementById('joystick-container');
-  if (joystickContainer) {
-    joystickContainer.classList.remove('hidden');
-  }
-
-  // Set body class for mobile styling adjustments
+  document.getElementById('mobile-controls')?.classList.remove('hidden');
+  document.getElementById('joystick-container')?.classList.remove('hidden');
   document.body.classList.add('is-mobile');
 
-  // Initialize joystick
   const base = document.getElementById('joystick-base');
   const knob = document.getElementById('joystick-knob');
-
-  if (!base || !knob) {
-    return;
-  }
-
-  let dragStart = null;
-
-  const handleTouchStart = e => {
-    e.preventDefault(); // Prevent page scrolling/bounce
-    const rect = base.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    dragStart = { x: centerX, y: centerY, radius: rect.width * 0.4 };
-  };
-
-  const handleTouchMove = e => {
-    if (!dragStart) {
-      return;
-    }
-    e.preventDefault();
-    const touch = e.touches[0];
-    let dx = touch.clientX - dragStart.x;
-    let dy = touch.clientY - dragStart.y;
-
-    const maxRadius = dragStart.radius;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > maxRadius) {
-      dx = (dx / dist) * maxRadius;
-      dy = (dy / dist) * maxRadius;
-    }
-
-    knob.style.transform = `translate(${dx}px, ${dy}px)`;
-
-    // Map normalized offsets to movement flags
-    const normX = dx / maxRadius;
-    const normY = dy / maxRadius;
-
-    // Reset movement flags
-    input.forward = false;
-    input.back = false;
-    input.left = false;
-    input.right = false;
-
-    // Direct movement steering mappings
-    if (dist > 8) {
-      if (normY < -0.38) {
-        input.forward = true;
-      }
-      if (normY > 0.38) {
-        input.back = true;
-      }
-      if (normX < -0.38) {
-        input.left = true;
-      }
-      if (normX > 0.38) {
-        input.right = true;
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    dragStart = null;
-    knob.style.transform = 'translate(0px, 0px)';
-    input.forward = false;
-    input.back = false;
-    input.left = false;
-    input.right = false;
-  };
-
-  base.addEventListener('touchstart', handleTouchStart, { passive: false });
-  base.addEventListener('touchmove', handleTouchMove, { passive: false });
-  base.addEventListener('touchend', handleTouchEnd, { passive: false });
-
-  // Initialize right-side mobile action buttons
   const btnJump = document.getElementById('btn-mobile-jump');
   const btnInteract = document.getElementById('btn-mobile-interact');
   const btnRun = document.getElementById('btn-mobile-run');
+
+  if (btnJump) {
+    btnJump.innerHTML = ICONS.jump;
+  }
+  if (btnInteract) {
+    btnInteract.innerHTML = ICONS.talk;
+  }
+  if (btnRun) {
+    btnRun.innerHTML = ICONS.sprint;
+  }
+
+  if (base && knob) {
+    let joystickTouchId = null;
+    let centerX = 0;
+    let centerY = 0;
+    let maxRadius = 36;
+
+    const resetJoystick = () => {
+      joystickTouchId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      input.forward = false;
+      input.back = false;
+      input.strafeLeft = false;
+      input.strafeRight = false;
+    };
+
+    base.addEventListener(
+      'touchstart',
+      e => {
+        if (joystickTouchId !== null) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        const t = e.changedTouches[0];
+        joystickTouchId = t.identifier;
+        const rect = base.getBoundingClientRect();
+        centerX = rect.left + rect.width / 2;
+        centerY = rect.top + rect.height / 2;
+        maxRadius = rect.width * 0.4;
+      },
+      { passive: false }
+    );
+
+    base.addEventListener(
+      'touchmove',
+      e => {
+        if (joystickTouchId === null) {
+          return;
+        }
+        for (const t of e.changedTouches) {
+          if (t.identifier !== joystickTouchId) {
+            continue;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          let dx = t.clientX - centerX;
+          let dy = t.clientY - centerY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > maxRadius) {
+            dx = (dx / dist) * maxRadius;
+            dy = (dy / dist) * maxRadius;
+          }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+          const normX = dx / maxRadius;
+          const normY = dy / maxRadius;
+          input.forward = dist > 8 && normY < -0.35;
+          input.back = dist > 8 && normY > 0.35;
+          input.strafeLeft = dist > 8 && normX < -0.35;
+          input.strafeRight = dist > 8 && normX > 0.35;
+          break;
+        }
+      },
+      { passive: false }
+    );
+
+    const onJoystickEnd = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joystickTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    };
+    base.addEventListener('touchend', onJoystickEnd);
+    base.addEventListener('touchcancel', onJoystickEnd);
+  }
 
   if (btnJump) {
     btnJump.addEventListener(
@@ -216,9 +243,11 @@ export function initMobileControls() {
       },
       { passive: false }
     );
-    btnJump.addEventListener('touchend', () => {
+    const stopJump = () => {
       input.jump = false;
-    });
+    };
+    btnJump.addEventListener('touchend', stopJump);
+    btnJump.addEventListener('touchcancel', stopJump);
   }
 
   if (btnInteract) {
@@ -231,13 +260,14 @@ export function initMobileControls() {
       },
       { passive: false }
     );
-    btnInteract.addEventListener('touchend', () => {
+    const stopInteract = () => {
       input.interact = false;
-    });
+    };
+    btnInteract.addEventListener('touchend', stopInteract);
+    btnInteract.addEventListener('touchcancel', stopInteract);
   }
 
   if (btnRun) {
-    // Make run/sprint a toggle button on mobile
     btnRun.addEventListener(
       'touchstart',
       e => {

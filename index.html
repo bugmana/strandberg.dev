@@ -11,6 +11,13 @@ layout: null
     {% seo %}
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
+        }
+      }
+    </script>
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js" />
     <link rel="prefetch" href="/world/" />
     <link rel="prefetch" href="/assets/css/game.css" />
@@ -32,21 +39,14 @@ layout: null
       <div id="login-card">
         <div class="realm-banner">
           <span class="realm-icon">&#x2694;</span>
-          <span>Realm: Solna Campus</span>
+          <span>Realm: Elwynn</span>
           <span class="realm-icon">&#x2694;</span>
         </div>
 
         <button id="play-btn">PLAY NOW</button>
 
-        <div id="loading-bar-container">
-          <div id="loading-bar-track">
-            <div id="loading-bar-fill"></div>
-          </div>
-          <span id="loading-text">Connecting to realm&hellip;</span>
-        </div>
-
         <div class="login-footer">
-          <a href="/resume/">&#x269C; About Aron</a>
+          <a href="/resume/">Resume</a>
         </div>
       </div>
     </div>
@@ -58,13 +58,6 @@ layout: null
     </div>
     <div id="fade-overlay"></div>
 
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
-        }
-      }
-    </script>
     <script type="module" src="/assets/js/login.js"></script>
   </body>
 </html>

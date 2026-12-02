@@ -7,15 +7,12 @@ const cache = new Map();
 
 export function loadGLTF(url) {
   if (cache.has(url)) {
-    return Promise.resolve(cache.get(url));
+    return cache.get(url);
   }
-  return new Promise(resolve => {
+  const promise = new Promise(resolve => {
     loader.load(
       url,
-      gltf => {
-        cache.set(url, gltf);
-        resolve(gltf);
-      },
+      gltf => resolve(gltf),
       undefined,
       err => {
         console.warn(`[model-loader] Could not load ${url}:`, err.message || err);
@@ -23,6 +20,8 @@ export function loadGLTF(url) {
       }
     );
   });
+  cache.set(url, promise);
+  return promise;
 }
 
 export function cloneModel(gltf) {
@@ -40,4 +39,30 @@ export function findClip(clips, ...names) {
     }
   }
   return clips[0] || null;
+}
+
+export function playOneShotClip(mixer, animations, clipNames, { clamp = false } = {}) {
+  if (!mixer || !animations) {
+    return null;
+  }
+  for (const name of clipNames) {
+    const clip = THREE.AnimationClip.findByName(animations, name);
+    if (clip) {
+      const action = mixer.clipAction(clip);
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = clamp;
+      action.reset().play();
+      if (!clamp) {
+        const onFinish = e => {
+          if (e.action === action) {
+            action.stop();
+            mixer.removeEventListener('finished', onFinish);
+          }
+        };
+        mixer.addEventListener('finished', onFinish);
+      }
+      return action;
+    }
+  }
+  return null;
 }
