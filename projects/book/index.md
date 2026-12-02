@@ -1,7 +1,7 @@
 ---
 layout: resume
-title: Book - Hospitality Operations & Channel Hub
-description: Architecture overview of Book, a multi-tenant FastAPI and SQLite (WAL) hospitality operations and OTA channel synchronization platform by Aron Strandberg.
+title: Book - Hospitality Operations Hub
+description: Overview of Book, a multi-tenant FastAPI and SQLite hotel operations and channel-sync platform by Aron Strandberg.
 permalink: /projects/book/
 back_url: /resume/
 back_label: Back to Resume
@@ -9,27 +9,24 @@ back_label: Back to Resume
 
 # Book
 
-Hospitality Operations &amp; Multi-Tenant Channel Hub
+Multi-Tenant Hotel Operations &amp; Channel Hub
 
-## Overview
+## Summary
 
-Back-office hotel and cabin operations platform designed to support properties ranging from small 2–20 unit sites to mid-sized 100+ room hotels. Combines reception desk workflows, walk-in booking management, housekeeping dispatch, and external OTA channel synchronization into a single lightweight application with zero external database or queue dependencies.
+A back-office web application for small cabins and mid-sized hotels covering reception desk workflows, walk-ins, housekeeping, and external channel sync without external database or queue services.
 
-## Architecture Highlights
+## Key Details
 
-- **Strict Multi-Tenant Isolation:** Subdomain-pinned tenant routing (`<slug>.<domain>`) with token-scoped role URLs (Host Desk, Admin, Shared and Direct Housekeeping Staff) and apex-only platform onboarding (`/onboard`).
-- **Atomic Concurrency &amp; Storage:** SQLite in WAL mode with single-writer `BEGIN IMMEDIATE` transactions and `booking_lock` preventing double-bookings and partial provisioning writes, paired with HMAC-signed local photo uploads.
-- **Real-Time Front Desk &amp; Housekeeping:** Server-Sent Events (SSE) push room status, check-ins, and housekeeping updates live to reception and mobile staff checklists (supporting five staff languages: `sv`, `en`, `pl`, `es`, `th`).
-- **OTA &amp; Calendar Sync:** Channex / Booking.com API integration with Fernet-encrypted credentials at rest (`enc:v1:`), automated 5-minute pull cycles, unmapped-reservation quarantine, and per-room inbound/outbound `.ics` iCal feeds.
-- **On-Site Hotel Onboarding Wizard:** 5-step resumable provisioning flow supporting bulk floor/room generation (100+ rooms in a single atomic transaction), maintenance blocks, add-on staff badges, and handover verification.
-- **Verification:** 580+ automated tests spanning unit tests, multi-tenant isolation checks, adversarial security hardening, and Playwright desktop/mobile E2E suites.
+- **Multi-tenancy:** Subdomain-isolated properties with separate token links for reception, administration, and housekeeping staff.
+- **Data &amp; concurrency:** SQLite (WAL) with single-writer transactions for bookings and onboarding, plus signed local photo uploads.
+- **Channels &amp; updates:** Booking.com sync via Channex (encrypted API credentials), per-room iCal import/export, and live UI updates over SSE.
+- **Onboarding:** Multi-step setup for rooms, pricing, add-ons, multilingual staff checklists, and channel mappings.
 
-## Tech Stack
+## Stack
 
-Python, FastAPI, Uvicorn, Jinja2, SQLite (WAL), Tabler UI, Server-Sent Events (SSE), Fernet (`cryptography`), Pytest, Playwright.
+Python, FastAPI, Jinja2, SQLite (WAL), SSE, Pytest, Playwright.
 
 <div class="project-cta">
-  <p><strong>Private Repository</strong> (<span class="badge-private">bugmana/book</span>)</p>
-  <p>The source code is kept private. An architecture walkthrough or live demo is available on request.</p>
-  <p class="no-print"><a href="mailto:aron@strandberg.dev?subject=Book%20project%20walkthrough">Request walkthrough via email</a> &middot; <a href="/resume/">Back to Resume</a></p>
+  <p><strong>Private repository</strong> (<span class="badge-private">bugmana/book</span>) &middot; Code walkthrough available on request.</p>
+  <p class="no-print"><a href="mailto:aron@strandberg.dev?subject=Book%20project">aron@strandberg.dev</a> &middot; <a href="/resume/">Back to Resume</a></p>
 </div>

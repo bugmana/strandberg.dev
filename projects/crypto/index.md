@@ -1,7 +1,7 @@
 ---
 layout: resume
-title: Crypto - Minimal Daily Paper-Trading Engine
-description: Architecture overview of Crypto, a zero-dependency Python daily spot paper-trading engine for Bybit public market data by Aron Strandberg.
+title: Crypto - Daily Paper-Trading Engine
+description: Overview of Crypto, a Python daily spot paper-trading engine using Bybit public market data by Aron Strandberg.
 permalink: /projects/crypto/
 back_url: /resume/
 back_label: Back to Resume
@@ -9,30 +9,24 @@ back_label: Back to Resume
 
 # Crypto
 
-Minimal Daily Spot Paper-Trading Engine
+Daily Spot Paper-Trading Engine
 
-## Overview
+## Summary
 
-Barebones forward paper-trading engine running independent $500 spot accounts on Bybit public market data, evaluated once per day at 06:00 UTC after the daily candle close, built with zero external dependencies (Python 3 standard library only).
+A single-script Python paper-trading engine running on Bybit public spot data once per day at 06:00 UTC, built using only the Python standard library.
 
-## Strategy Design
+## Key Details
 
-- **BTC Trend (`btc`):** Holds BTC when BTC's daily close is above its 50-day simple moving average; otherwise holds cash.
-- **Moonshot Breakout (`moon`):** Allocates fixed $50 slices (up to 10 concurrent positions) into liquid Bybit USDT spot pairs (&ge; $2M 24h turnover, excluding stablecoins and leveraged tokens) closing at a 60-day high, exiting on a close below the 20-day low. New entries are gated behind the BTC 50-day trend regime.
-- **Benchmark (`hodl`):** Tracks a $500 day-one BTC buy-and-hold baseline for direct comparison.
-- **Realistic Friction:** Applies 0.20% per-side execution friction (0.10% taker fee + 0.10% slippage) on every fill.
+- **BTC Trend:** Holds BTC when the daily close is above its 50-day average; otherwise holds cash.
+- **Breakout:** Allocates fixed slices to liquid USDT pairs closing at a 60-day high and exits below the 20-day low, gated by the BTC trend filter.
+- **Accounting:** Tracks both sleeves against a BTC buy-and-hold benchmark with 0.20% per-side fee and slippage modeling.
+- **Operations:** Idempotent daily runs with atomic JSON state updates and static HTML reporting.
 
-## Engineering &amp; Evolution
+## Stack
 
-- **Zero-Dependency Portability:** Built solely on the Python 3 standard library (`urllib`, `json`, `statistics`, `pathlib`) with retry backoff, per-UTC-day idempotency, and atomic file replacement (`os.replace`) for state (`state.json`) and static HTML dashboard generation.
-- **Iterative Simplification:** Evolved from an earlier multi-sleeve quantitative backtesting and hourly daemon engine (preserved at git tag `archive-v2`) into a clean, auditable single-file daily system.
-
-## Tech Stack
-
-Python 3 (standard library only), Bybit Public Spot API, JSON Ledger, Static HTML Reporting, systemd timers.
+Python 3 (stdlib only), Bybit Public API, JSON, systemd timers.
 
 <div class="project-cta">
-  <p><strong>Private Repository</strong> (<span class="badge-private">bugmana/crypto</span>)</p>
-  <p>The source code is kept private. An architecture walkthrough or strategy overview is available on request.</p>
-  <p class="no-print"><a href="mailto:aron@strandberg.dev?subject=Crypto%20project%20walkthrough">Request walkthrough via email</a> &middot; <a href="/resume/">Back to Resume</a></p>
+  <p><strong>Private repository</strong> (<span class="badge-private">bugmana/crypto</span>) &middot; Code walkthrough available on request.</p>
+  <p class="no-print"><a href="mailto:aron@strandberg.dev?subject=Crypto%20project">aron@strandberg.dev</a> &middot; <a href="/resume/">Back to Resume</a></p>
 </div>
