@@ -5,6 +5,8 @@ layout: null
 <!doctype html>
 <html lang="en">
   <head>
+    {% assign commit_sha = site.github.build_revision | slice: 0, 7 %}
+    {% assign vq = "" %}{% if commit_sha != "" %}{% assign vq = "?v=" | append: commit_sha %}{% endif %}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#03050e" />
@@ -20,9 +22,9 @@ layout: null
     </script>
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js" />
     <link rel="prefetch" href="/world/" />
-    <link rel="prefetch" href="/assets/css/game.css" />
+    <link rel="prefetch" href="/assets/css/game.css{{ vq }}" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link href="/assets/css/login.css" rel="stylesheet" />
+    <link href="/assets/css/login.css{{ vq }}" rel="stylesheet" />
   </head>
   <body>
     <!-- Three.js canvas injected by login.js as #bg-canvas -->
@@ -52,12 +54,11 @@ layout: null
     </div>
     <!-- #login-screen -->
 
-    {% assign commit_sha = site.github.build_revision | slice: 0, 7 %}
     <div id="version-text">
       <a href="https://github.com/bugmana/strandberg.dev/{% if site.github.build_revision %}commit/{{ site.github.build_revision }}{% else %}commits/main{% endif %}" target="_blank" rel="noopener noreferrer" id="version-link">{% if commit_sha != "" %}Commit {{ commit_sha }}{% endif %}</a>
     </div>
     <div id="fade-overlay"></div>
 
-    <script type="module" src="/assets/js/login.js"></script>
+    <script type="module" src="/assets/js/login.js{{ vq }}"></script>
   </body>
 </html>

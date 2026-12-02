@@ -6,6 +6,8 @@ title: World of Strandberg — Elwynn Forest
 <!doctype html>
 <html lang="en">
   <head>
+    {% assign commit_sha = site.github.build_revision | slice: 0, 7 %}
+    {% assign vq = "" %}{% if commit_sha != "" %}{% assign vq = "?v=" | append: commit_sha %}{% endif %}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
@@ -16,7 +18,23 @@ title: World of Strandberg — Elwynn Forest
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/",
+          "/assets/js/game3d/audio.js": "/assets/js/game3d/audio.js{{ vq }}",
+          "/assets/js/game3d/buildings.js": "/assets/js/game3d/buildings.js{{ vq }}",
+          "/assets/js/game3d/camera.js": "/assets/js/game3d/camera.js{{ vq }}",
+          "/assets/js/game3d/config.js": "/assets/js/game3d/config.js{{ vq }}",
+          "/assets/js/game3d/effects.js": "/assets/js/game3d/effects.js{{ vq }}",
+          "/assets/js/game3d/environment.js": "/assets/js/game3d/environment.js{{ vq }}",
+          "/assets/js/game3d/hud.js": "/assets/js/game3d/hud.js{{ vq }}",
+          "/assets/js/game3d/input.js": "/assets/js/game3d/input.js{{ vq }}",
+          "/assets/js/game3d/main.js": "/assets/js/game3d/main.js{{ vq }}",
+          "/assets/js/game3d/minimap.js": "/assets/js/game3d/minimap.js{{ vq }}",
+          "/assets/js/game3d/model-loader.js": "/assets/js/game3d/model-loader.js{{ vq }}",
+          "/assets/js/game3d/npcs.js": "/assets/js/game3d/npcs.js{{ vq }}",
+          "/assets/js/game3d/physics.js": "/assets/js/game3d/physics.js{{ vq }}",
+          "/assets/js/game3d/player.js": "/assets/js/game3d/player.js{{ vq }}",
+          "/assets/js/game3d/storage.js": "/assets/js/game3d/storage.js{{ vq }}",
+          "/assets/js/game3d/world.js": "/assets/js/game3d/world.js{{ vq }}"
         }
       }
     </script>
@@ -25,7 +43,7 @@ title: World of Strandberg — Elwynn Forest
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/utils/SkeletonUtils.js" />
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/utils/BufferGeometryUtils.js" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link href="/assets/css/game.css" rel="stylesheet" />
+    <link href="/assets/css/game.css{{ vq }}" rel="stylesheet" />
   </head>
   <body>
     <div id="renderer-container"></div>
@@ -151,6 +169,6 @@ title: World of Strandberg — Elwynn Forest
       </div>
     </div>
 
-    <script type="module" src="/assets/js/game3d/main.js"></script>
+    <script type="module" src="/assets/js/game3d/main.js{{ vq }}"></script>
   </body>
 </html>
